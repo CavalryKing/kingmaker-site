@@ -1,5 +1,5 @@
 // 08 Testimonial & Case Study Consent: what the client allows KingMaker to show, the testimonial
-// text, how to withdraw, and a signature block.
+// text, how we use it, and a signature block.
 
 import { firstName, html, raw, today } from '../ui.js';
 import { bandTall, bindFields, D, divider, F, pageShell, sigBlock, ticks, wireTicks } from './common.js';
@@ -52,7 +52,7 @@ export function render(page, doc, ctx, onChange) {
       </section>
       <section class="sec">
         ${divider('§ 03 · YOUR RIGHTS')}
-        <p class="txt">We’ll only use what you’ve ticked, only in the places you’ve ticked, and we’ll show it to you before it goes live. You can withdraw this consent at any time by emailing ${co.email}. We’ll remove it from our website and social media within 14 days; printed or already-sent material can’t be recalled. We handle your personal information in line with the Protection of Personal Information Act (POPIA).</p>
+        <p class="txt">We’ll only use what you’ve ticked, only in the places you’ve ticked, and we’ll show it to you before it goes live. We handle your personal information in line with the Protection of Personal Information Act (POPIA).</p>
       </section>
       <div style="margin-top:6mm;break-inside:avoid">
         ${divider('SIGNED')}

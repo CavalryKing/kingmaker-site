@@ -57,7 +57,7 @@ const input = (group, key, label, value, attrs = '') =>
   html`<label class="fl"><span>${label}</span><input class="in" data-g="${group}" data-k="${key}" value="${value ?? ''}" ${attrs}></label>`;
 
 export async function render(view) {
-  const c = S.settings.company || {}, b = S.settings.bank || {}, t = S.settings.terms || {};
+  const c = S.settings.company || {}, b = S.settings.bank || {}, t = S.settings.terms || {}, em = S.settings.email || {};
   view.innerHTML = html`
     <div class="ph"><div><span class="ph__sec mono">§ 05 — SETTINGS</span><h1>Settings</h1></div>
       <div class="ph__actions"><button class="btn" type="button" id="saveAll">Save settings</button></div></div>
@@ -88,6 +88,18 @@ export async function render(view) {
         ${input('bank', 'reference', 'Payment reference', b.reference)}
       </div>
       <p class="hint">New invoices copy these details in. Invoices you've already made keep the details they were made with.</p>
+    </section>
+
+    <section class="card">
+      <div class="card__h"><h2>Email</h2></div>
+      <p class="muted" style="margin:0 0 12px">How documents look when you email them to clients.</p>
+      <div class="form">
+        ${input('email', 'fromName', 'Sender name', em.fromName)}
+        ${input('email', 'fromAddress', 'Sender address (@thekingmakerstudio.com)', em.fromAddress, 'type="email"')}
+        ${input('email', 'replyTo', 'Client replies go to', em.replyTo, 'type="email"')}
+        <label class="fl"><span>Sign-off</span><textarea class="in" data-g="email" data-k="signoff" style="min-height:60px">${em.signoff || ''}</textarea></label>
+      </div>
+      <p class="hint">Make sure the reply address has a forwarding rule in Cloudflare Email Routing, so replies reach your inbox.</p>
     </section>
 
     <section class="card">
@@ -123,8 +135,9 @@ export async function render(view) {
   }));
 
   $('#saveAll', view).addEventListener('click', async () => {
-    const groups = { company: { ...S.settings.company }, bank: { ...S.settings.bank }, terms: { ...S.settings.terms } };
+    const groups = { company: { ...S.settings.company }, bank: { ...S.settings.bank }, terms: { ...S.settings.terms }, email: { ...S.settings.email } };
     $$('[data-g]', view).forEach(el => { groups[el.dataset.g][el.dataset.k] = el.value.trim(); });
+    if (!/@thekingmakerstudio\.com$/i.test(groups.email.fromAddress || '')) { toast('The sender address must end in @thekingmakerstudio.com.', { error: true }); return; }
     groups.company.maxActiveClients = Math.max(1, Math.round(num(groups.company.maxActiveClients)) || 3);
     groups.company.whatsapp = groups.company.whatsapp.replace(/\D/g, '');
     groups.terms.validityDays = Math.max(1, Math.round(num(groups.terms.validityDays)) || 14);
@@ -133,6 +146,7 @@ export async function render(view) {
     try {
       await Promise.all([
         saveSetting('company', groups.company), saveSetting('bank', groups.bank), saveSetting('terms', groups.terms),
+        saveSetting('email', groups.email),
         saveCounters(counters),
       ]);
       toast('Settings saved');

@@ -92,6 +92,13 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
       { id: 'royal', name: 'Royal Discount', pct: 100, limit: 0, note: 'Family and partner work.' },
     ],
   },
+  // Who client emails come from. The address must be on the domain verified in Resend.
+  email: {
+    fromName: 'KingMaker',
+    fromAddress: 'hello@thekingmakerstudio.com',
+    replyTo: 'hello@thekingmakerstudio.com',
+    signoff: 'The KingMaker Studio',
+  },
   // Last successful "Publish prices" (commit sha + time), written by publish.ts.
   publish: null,
 };

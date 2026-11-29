@@ -6,6 +6,8 @@ import { loadType, statusLabel, TYPES } from '../docs/registry.js';
 import { waLink } from './client.js';
 import { S, addActivity, client, clientName, createDoc, deleteDoc, getDoc, renumberDoc, saveDoc } from '../store.js';
 import { $, ask, clone, copyText, debounce, html, modal, money, num, toast, today, toCents } from '../ui.js';
+import { post } from '../api.js';
+import { emailInfo } from '../docs/emailinfo.js';
 
 export async function render(view, [id]) {
   view.innerHTML = '<div class="docwrap"><p class="mono muted" style="padding:24px">Loading…</p></div>';
@@ -31,6 +33,7 @@ export async function render(view, [id]) {
           <span class="state" id="dState">SAVED</span>
           <span id="dActions"></span>
           <button type="button" class="btn btn--inv" id="dPrint">Print / PDF</button>
+          <button type="button" class="btn btn--inv" id="dSend">Send</button>
           <button type="button" class="btn btn--inv-ghost" id="dShare">Copy share text</button>
           <div class="docmenu">
             <button type="button" class="btn btn--inv-ghost" id="dMore" aria-haspopup="true" aria-expanded="false">More</button>
@@ -43,6 +46,7 @@ export async function render(view, [id]) {
     $('#dClient', view).addEventListener('change', onClientChange);
     $('#dStatus', view).addEventListener('change', onStatusChange);
     $('#dPrint', view).addEventListener('click', print);
+    $('#dSend', view).addEventListener('click', sendEmail);
     $('#dNumber', view).addEventListener('click', changeNumber);
     $('#dShare', view).addEventListener('click', share);
     $('#dMore', view).addEventListener('click', (e) => { e.stopPropagation(); toggleMenu(); });
@@ -169,6 +173,52 @@ export async function render(view, [id]) {
     });
   }
   function closeMenu() { if (menuOpen) { menuOpen = false; const m = $('#dMenu', view); if (m) m.hidden = true; } }
+
+  const pdfName = () => `${doc.number}${ctx.client ? ' ' + clientName(ctx.client) : ''}`.replace(/[\/:*?"<>|]/g, '') + '.pdf';
+
+  async function sendEmail() {
+    await flush();
+    const info = await emailInfo(doc, ctx);
+    const em = S.settings.email || {};
+    const sendId = crypto.randomUUID();
+    modal(html`
+      <h2>Email ${doc.number}</h2>
+      <p class="muted" style="margin:4px 0 0">From ${em.fromName || 'KingMaker'} &lt;${em.fromAddress || ''}&gt;. The PDF is attached automatically.</p>
+      <form id="sendForm" class="form" style="margin-top:14px;grid-template-columns:1fr">
+        <label class="fl"><span>To</span><input class="in" name="to" type="text" inputmode="email" autocomplete="email" value="${ctx.client?.data?.email || ''}" placeholder="client@example.com" required></label>
+        <label class="fl"><span>CC (optional)</span><input class="in" name="cc" type="text" inputmode="email" placeholder="Separate several with commas"></label>
+        <label class="fl"><span>Subject</span><input class="in" name="subject" value="${info.subject}" required></label>
+        <label class="fl"><span>Your message</span><textarea class="in" name="message" rows="7">${info.message}</textarea></label>
+        ${info.facts.length ? html`<div class="hint" style="margin:0">Below your message, the email also shows: ${info.facts.map(f => f[0]).join(', ')}${info.extra?.text ? `, and ${info.extra.label.toLowerCase()} details` : ''}.</div>` : ''}
+        <label class="chk"><input type="checkbox" name="copyMe" checked> Send a copy to ${em.replyTo || 'me'}</label>
+        <div class="card" style="padding:10px 12px;display:flex;gap:8px;align-items:center"><span style="width:8px;height:8px;border-radius:50%;background:var(--gold);flex:none"></span><span>Attached: <b>${pdfName()}</b></span></div>
+        <p class="hint" id="sendErr" style="color:var(--red);margin:0"></p>
+        <div class="modal__foot"><button type="button" class="btn btn--ghost" data-close>Cancel</button><button class="btn" type="submit">Send email</button></div>
+      </form>`.s, (el, close) => {
+      el.querySelector('#sendForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const f = new FormData(e.target);
+        const btn = e.target.querySelector('[type=submit]');
+        btn.disabled = true; btn.textContent = 'Making the PDF and sending…';
+        el.querySelector('#sendErr').textContent = '';
+        document.activeElement?.blur?.();
+        try {
+          const r = await post(`/documents/${doc.id}/send`, {
+            sendId, to: f.get('to'), cc: f.get('cc'), subject: f.get('subject'), message: f.get('message'),
+            copyMe: f.get('copyMe') === 'on', title: info.title, facts: info.facts, extra: info.extra,
+            filename: pdfName(), pageHtml: $('#page', view).innerHTML,
+          });
+          close();
+          if (doc.status === 'draft') { doc.status = 'sent'; changed(); await flush(); frame(); }
+          if (doc.client_id) addActivity(doc.client_id, `${T.short} ${doc.number} emailed to ${r.to.join(', ')}`, today()).catch(() => {});
+          toast(`Sent to ${r.to.join(', ')}`);
+        } catch (err) {
+          el.querySelector('#sendErr').textContent = err.message;
+          btn.disabled = false; btn.textContent = 'Send email';
+        }
+      });
+    });
+  }
 
   async function print() {
     await flush();

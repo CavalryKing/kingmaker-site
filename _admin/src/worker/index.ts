@@ -9,6 +9,7 @@ import { accessEnabled, accessOk } from './access.ts';
 import { handleApi } from './api.ts';
 import { isAuthed, login, logout } from './auth.ts';
 import { exportAll, importAll } from './backup.ts';
+import { sendDocument } from './email.ts';
 import { handlePublish } from './publish.ts';
 import { json } from './util.ts';
 
@@ -36,6 +37,8 @@ export default {
       if (pathname === '/api/export' && request.method === 'GET') return await exportAll(env);
       if (pathname === '/api/import' && request.method === 'POST') return await importAll(request, env);
       if (pathname.startsWith('/api/publish')) return await handlePublish(request, env, url);
+      const send = pathname.match(/^\/api\/documents\/([0-9a-f-]{36})\/send$/);
+      if (send && request.method === 'POST') return await sendDocument(send[1], request, env);
 
       const res = await handleApi(request, env, url);
       return res ?? json({ error: 'not_found' }, { status: 404 });

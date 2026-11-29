@@ -39,6 +39,10 @@
 			"migrations_dir": "migrations"
 		}
 	],
+	// Headless Chromium (Cloudflare Browser Rendering) prints documents to PDF for emailing.
+	"browser": {
+		"binding": "BROWSER"
+	},
 	// Password login: max 5 attempts per IP per minute (same as jnluxe).
 	"ratelimits": [
 		{
@@ -50,11 +54,14 @@
 			}
 		}
 	],
-	// Secrets (npx wrangler secret put NAME): ADMIN_PASSWORD (12+ chars), GITHUB_TOKEN (Publish prices).
+	// Secrets (npx wrangler secret put NAME): ADMIN_PASSWORD (12+ chars), GITHUB_TOKEN (Publish prices), RESEND_API_KEY (email).
 	"vars": {
 		// Publish prices commits to this repo and branch (the public site).
 		"SITE_REPO": "CavalryKing/kingmaker-site",
 		"SITE_BRANCH": "main",
+		// Documents are emailed via Resend (secret: RESEND_API_KEY). The sender name, address, reply-to
+		// and sign-off are set in Settings > Email; the from address must be on EMAIL_DOMAIN.
+		"EMAIL_DOMAIN": "thekingmakerstudio.com",
 		// Cloudflare Access. When both are set, every /api call must carry a valid Access token
 		// on top of the password cookie. Team domain looks like "yourteam.cloudflareaccess.com".
 		// Off for now (password only). To turn Access back on, re-create the Access app and set:

@@ -54,6 +54,20 @@ reads the live site and shows any difference. Don't edit `KM_PRICES` by hand any
 Needs the `GITHUB_TOKEN` secret: a fine-grained personal access token with access to
 **CavalryKing/kingmaker-site only** and **Contents: Read and write**, nothing else.
 
+## Emailing documents
+
+Every document has a **Send** button next to Print / PDF. You pick the recipients, edit the subject
+and your message, and the client gets a KingMaker-branded email with the document attached as a PDF
+(made by Cloudflare Browser Rendering: the same Chromium print as Print / PDF). A draft is marked
+Sent, and the client's activity log records who it went to.
+
+- Sender name, address, reply-to and sign-off: **Settings → Email** (defaults: `KingMaker <hello@thekingmakerstudio.com>`, signed "The KingMaker Studio"). The address must be on `thekingmakerstudio.com`.
+- Delivery: Resend, same as jnluxe.com. One-time setup:
+  1. resend.com → Domains → Add `thekingmakerstudio.com` (region: Ireland, eu-west-1, is closest).
+  2. Add the DNS records Resend shows in Cloudflare DNS (a `resend._domainkey` TXT for DKIM, and an MX + TXT on `send`). Leave the existing Email Routing MX/SPF records alone. Click Verify.
+  3. Resend → API Keys → create one with "Sending access" for this domain, then `npx wrangler secret put RESEND_API_KEY`.
+- Replies go to the reply-to address, so it needs a rule in Cloudflare Email Routing.
+
 ## Backups
 
 Settings → **Export everything (JSON)** downloads every table. **Import** checks the file, then
@@ -65,6 +79,7 @@ replaces everything in one transaction. An export can also be loaded from the co
 ```
 npx wrangler secret put ADMIN_PASSWORD    # 12+ characters; changing it logs out every device
 npx wrangler secret put GITHUB_TOKEN      # for Publish prices
+npx wrangler secret put RESEND_API_KEY    # for emailing documents
 ```
 
 ## Adding a module later (e.g. Apparel orders)

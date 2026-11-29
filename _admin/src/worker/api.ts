@@ -182,6 +182,34 @@ async function updateDocument(id: string, request: Request, env: Env) {
   return json(docOut(row));
 }
 
+/** Change a document's number, e.g. KM-INV-0001 -> KM-INV-0004. Same prefix only; must be unused. */
+async function renumberDocument(id: string, request: Request, env: Env) {
+  const b = await body(request);
+  if (!b) return bad('Expected JSON');
+  const row = await env.DB.prepare('SELECT type, number FROM documents WHERE id = ?').bind(id).first<{ type: string; number: string }>();
+  if (!row) return bad('Document not found', 404);
+  const prefix = DOC_TYPES[row.type];
+  const m = String(b.number ?? '').trim().toUpperCase().match(new RegExp(`^(?:${prefix}-)?(\\d{1,6})$`));
+  if (!m || Number(m[1]) < 1) return bad(`Use a number like ${prefix}-0004.`);
+  const number = `${prefix}-${String(Number(m[1])).padStart(4, '0')}`;
+  if (number === row.number) return docOutFor(id, env);
+  if (await env.DB.prepare('SELECT 1 FROM documents WHERE number = ?').bind(number).first())
+    return bad(`${number} is already used by another document.`, 409);
+  const res = await env.DB.prepare(
+    `UPDATE documents SET number = ?, data = json_set(data, '$.no', ?), version = version + 1, updated_at = ?
+     WHERE id = ? AND version = ?`).bind(number, number, now(), id, toInt(b.version)).run();
+  if (!res.meta.changes) {
+    const cur = await env.DB.prepare('SELECT * FROM documents WHERE id = ?').bind(id).first();
+    return json({ error: 'conflict', current: docOut(cur) }, { status: 409 });
+  }
+  console.log(JSON.stringify({ evt: 'doc_renumber', id, from: row.number, to: number }));
+  return docOutFor(id, env);
+}
+
+async function docOutFor(id: string, env: Env) {
+  return json(docOut(await env.DB.prepare('SELECT * FROM documents WHERE id = ?').bind(id).first()));
+}
+
 async function deleteDocument(id: string, env: Env) {
   await env.DB.prepare('DELETE FROM documents WHERE id = ?').bind(id).run();
   return json({ ok: true });
@@ -239,6 +267,8 @@ export async function handleApi(request: Request, env: Env, url: URL): Promise<R
     if (m === 'PUT') return updateDocument(r[1], request, env);
     if (m === 'DELETE') return deleteDocument(r[1], env);
   }
+
+  if ((r = p.match(new RegExp(`^/api/documents/${ID}/number$`))) && m === 'POST') return renumberDocument(r[1], request, env);
 
   if ((r = p.match(/^\/api\/settings\/([a-z]+)$/)) && m === 'PUT') return putSetting(r[1], request, env);
   if (p === '/api/counters' && m === 'PUT') return putCounters(request, env);

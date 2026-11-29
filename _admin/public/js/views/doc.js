@@ -4,7 +4,7 @@
 import { makeCtx } from '../docs/create.js';
 import { loadType, statusLabel, TYPES } from '../docs/registry.js';
 import { waLink } from './client.js';
-import { S, addActivity, client, clientName, createDoc, deleteDoc, getDoc, saveDoc } from '../store.js';
+import { S, addActivity, client, clientName, createDoc, deleteDoc, getDoc, renumberDoc, saveDoc } from '../store.js';
 import { $, ask, clone, copyText, debounce, html, modal, money, num, toast, today, toCents } from '../ui.js';
 
 export async function render(view, [id]) {
@@ -25,7 +25,7 @@ export async function render(view, [id]) {
     view.innerHTML = html`
       <div class="docwrap">
         <div class="doctools">
-          <div class="doctools__id"><a href="${doc.client_id ? `#/clients/${doc.client_id}` : '#/documents'}">← ${doc.client_id ? clientName(client(doc.client_id)).toUpperCase() : 'DOCUMENTS'}</a><b>${T.label} ${doc.number}</b></div>
+          <div class="doctools__id"><a href="${doc.client_id ? `#/clients/${doc.client_id}` : '#/documents'}">← ${doc.client_id ? clientName(client(doc.client_id)).toUpperCase() : 'DOCUMENTS'}</a><b>${T.label} <button type="button" id="dNumber" class="lnk" style="color:#fff;font:inherit;text-decoration-color:#4A4A4A" title="Change number">${doc.number}</button></b></div>
           <select id="dClient" aria-label="Client">${clientOpts().map(([k, l]) => html`<option value="${k}" ${k === (doc.client_id || '') ? 'selected' : ''}>${l}</option>`)}</select>
           <select id="dStatus" aria-label="Status">${T.statuses.map(s => html`<option value="${s}" ${s === doc.status ? 'selected' : ''}>${statusLabel(doc.type, s)}</option>`)}</select>
           <span class="state" id="dState">SAVED</span>
@@ -43,6 +43,7 @@ export async function render(view, [id]) {
     $('#dClient', view).addEventListener('change', onClientChange);
     $('#dStatus', view).addEventListener('change', onStatusChange);
     $('#dPrint', view).addEventListener('click', print);
+    $('#dNumber', view).addEventListener('click', changeNumber);
     $('#dShare', view).addEventListener('click', share);
     $('#dMore', view).addEventListener('click', (e) => { e.stopPropagation(); toggleMenu(); });
     document.addEventListener('click', closeMenu);
@@ -157,8 +158,10 @@ export async function render(view, [id]) {
     const wa = ctx.client?.data?.whatsapp ? waLink(ctx.client.data.whatsapp) : '';
     m.innerHTML = html`
       ${wa ? html`<button type="button" data-m="wa">Open WhatsApp with share text</button>` : ''}
+      <button type="button" data-m="num">Change number…</button>
       <button type="button" data-m="dup">Duplicate</button>
       <button type="button" data-m="del" class="danger">Delete…</button>`.s;
+    m.querySelector('[data-m="num"]').addEventListener('click', () => { closeMenu(); changeNumber(); });
     m.querySelector('[data-m="dup"]').addEventListener('click', duplicate);
     m.querySelector('[data-m="del"]').addEventListener('click', remove);
     m.querySelector('[data-m="wa"]')?.addEventListener('click', () => {
@@ -181,6 +184,36 @@ export async function render(view, [id]) {
     const text = mod.share ? mod.share(doc, ctx) : `Hi, here's ${T.label} ${doc.number} from KingMaker.`;
     if (await copyText(text)) toast('Copied. Paste it into WhatsApp with the PDF.');
     else modal(html`<h2>Share text</h2><textarea class="in" rows="6" style="margin-top:10px">${text}</textarea><div class="modal__foot"><button class="btn" data-close>Done</button></div>`.s);
+  }
+
+  function changeNumber() {
+    const current = Number(doc.number.match(/(\d+)$/)[1]);
+    modal(html`
+      <h2>Change number</h2>
+      <p class="muted" style="margin:4px 0 0">The document keeps everything else. New documents skip any number that's already taken.</p>
+      <form id="numForm" style="margin-top:14px">
+        <label class="fl"><span>Number</span>
+          <div style="display:flex;align-items:center;gap:8px"><span class="mono" style="font-size:14px">${T.prefix}-</span>
+            <input class="in in--num" name="n" inputmode="numeric" pattern="[0-9]{1,6}" required value="${String(current).padStart(4, '0')}" style="width:120px" autofocus></div></label>
+        <p class="hint" id="numErr" style="color:var(--red)"></p>
+        <div class="modal__foot"><button type="button" class="btn btn--ghost" data-close>Cancel</button><button class="btn" type="submit">Change number</button></div>
+      </form>`.s, (el, close) => {
+      el.querySelector('input').select();
+      el.querySelector('#numForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const from = doc.number;
+        try {
+          await flush();
+          const saved = await renumberDoc(doc.id, `${T.prefix}-${new FormData(e.target).get('n')}`, doc.version);
+          close();
+          if (saved.number === from) return;
+          doc = { ...doc, ...saved };
+          if (doc.client_id) addActivity(doc.client_id, `${T.short} ${from} renumbered to ${doc.number}`, today()).catch(() => {});
+          frame();
+          toast(`Now ${doc.number}`);
+        } catch (err) { el.querySelector('#numErr').textContent = err.message; }
+      });
+    });
   }
 
   async function duplicate() {

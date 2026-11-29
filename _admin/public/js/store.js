@@ -71,6 +71,11 @@ export async function saveDoc(d) {
   S.documents = [summary(saved), ...S.documents.filter(x => x.id !== saved.id)];
   return saved;
 }
+export async function renumberDoc(id, number, version) {
+  const saved = await post(`/documents/${id}/number`, { number, version });
+  S.documents = [summary(saved), ...S.documents.filter(x => x.id !== saved.id)];
+  return saved;
+}
 export async function deleteDoc(id) {
   await del(`/documents/${id}`);
   S.documents = S.documents.filter(d => d.id !== id);

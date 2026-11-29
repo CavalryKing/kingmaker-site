@@ -122,6 +122,9 @@ document.addEventListener('DOMContentLoaded', () => {
     set();
   });
 
+  /* Print / save buttons (legal pages) */
+  document.querySelectorAll('[data-print]').forEach((b) => b.addEventListener('click', () => window.print()));
+
   /* Page-specific modules */
   if (document.getElementById('booking')) kmBooking();
 });
@@ -190,7 +193,9 @@ function kmBooking() {
     ['What I do', val('what_you_do')],
     ['WhatsApp', val('whatsapp')],
     ['Email', val('email')],
-    ['Message', val('message')]
+    ['Message', val('message')],
+    ['Privacy consent', form.elements.privacy_consent.checked ? 'Yes' : 'No'],
+    ['News and offers', form.elements.marketing_opt_in.checked ? 'Yes' : 'No']
   ].filter((r) => r[1]);
 
   const waText = () =>
@@ -211,6 +216,9 @@ function kmBooking() {
     form.elements.subject.value = 'Booking request: ' + val('meeting') + ', ' + val('package') + ' (' + val('name') + ')';
     const data = Object.fromEntries(new FormData(form));
     data.preferred_date = niceDate(val('preferred_date'));
+    // POPIA: record the consent and the marketing choice in every submission (unticked boxes aren't in FormData)
+    data.privacy_consent = form.elements.privacy_consent.checked ? 'Yes' : 'No';
+    data.marketing_opt_in = form.elements.marketing_opt_in.checked ? 'Yes' : 'No';
     if (val('email')) data.replyto = val('email');
     delete data.redirect;
 

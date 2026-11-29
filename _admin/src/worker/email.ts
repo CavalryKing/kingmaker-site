@@ -21,8 +21,10 @@ async function renderPdf(env: Env, request: Request, pageHtml: string): Promise<
   const browser = await puppeteer.launch(env.BROWSER);
   try {
     const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: 'networkidle0', timeout: 20000 });
-    await page.evaluate('document.fonts.ready');
+    // 'load', not 'networkidle0': the remote browser's network never goes fully idle.
+    await page.setContent(html, { waitUntil: 'load', timeout: 30000 });
+    // Wait for Geist to finish loading, but never more than 5 s (falls back to system fonts).
+    await page.evaluate('Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 5000))])');
     return await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true });
   } finally {
     await browser.close();

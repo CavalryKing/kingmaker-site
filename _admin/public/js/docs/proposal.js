@@ -10,7 +10,7 @@ const PHASES = [
   ['sitdown', 'Sit-down', 'A relaxed 45-minute call about your services, your clients and what you want the business to do next.'],
   ['blueprint', 'Blueprint', 'Site map, wording and design direction, sent to you for a yes before anything is built.'],
   ['build', 'Build', 'We build and set everything up. You review it, with two rounds of changes included.'],
-  ['handover', 'Hand-over', 'Logins, a walkthrough and your Hand-over Pack. Everything is yours once paid in full.'],
+  ['handover', 'Hand-over', 'Logins, a walkthrough and your Hand-over Pack. Once paid in full, your brand files are yours and your website licence starts.'],
 ];
 
 function pkgData(p, ctx) {
@@ -157,7 +157,7 @@ export function render(page, doc, ctx, onChange) {
           </div>
           <div class="q" style="max-width:62mm;font-size:12.5px;line-height:1.6">
             <span class="lab mono muted" style="display:block;margin-bottom:6px">GOOD TO KNOW</span>
-            Paid by EFT. Work pauses if a payment is more than 7 days overdue. Everything is yours once paid in full.
+            Paid by EFT. Work pauses if a payment is more than 7 days overdue. Once paid in full, your brand files are yours and your website licence starts.
             <span data-inst>${d.instalments ? ' Instalments are available on this package: ask me how.' : ''}</span>
           </div>
         </div>

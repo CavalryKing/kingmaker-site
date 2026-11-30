@@ -27,7 +27,7 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
   },
   terms: {
     payment:
-      '50% deposit before work starts; balance before hand-over. Retainer paid monthly in advance. Work pauses after 7 days overdue. Ownership of files and logins transfers on full payment.',
+      '50% deposit before work starts; balance before hand-over. Retainer paid monthly in advance. Work pauses after 7 days overdue. On full payment, brand files become yours and your website licence starts.',
     validityDays: 14,
     depositPct: 50,
   },
